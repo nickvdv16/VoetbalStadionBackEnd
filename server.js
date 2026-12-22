@@ -1,4 +1,5 @@
 const express = require("express");
+const connectToDatabase = require("./database");
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -11,6 +12,15 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
+async function startServer() {
+  await connectToDatabase();
+
+  app.listen(port, () => {
+    console.log(`Server listening on http://localhost:${port}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
 });
