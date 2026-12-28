@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Submission = require("../models/Submission");
+const correctAnswers = require("../config/correctAnswers");
 
 const answerFields = [
   "carTripsAroundTheWorld",
@@ -72,6 +73,55 @@ router.post("/", async (req, res, next) => {
       });
     }
 
+    return next(error);
+  }
+});
+
+router.get("/:id/results", async (req, res, next) => {
+  const { id } = req.params;
+
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({
+      error: { message: "Invalid submission ID." },
+    });
+  }
+
+  try {
+    const submission = await Submission.findById(id);
+    if (!submission) {
+      return res.status(404).json({
+        error: { message: "Submission not found." },
+      });
+    }
+
+    const [averages] = await Submission.aggregate([
+      {
+        $group: {
+          _id: null,
+          ...Object.fromEntries(
+            answerFields.map((field) => [field, { $avg: `$${field}` }]),
+          ),
+        },
+      },
+    ]);
+
+    if (!averages) {
+      throw new Error("Submission averages were not returned.");
+    }
+
+    const results = Object.fromEntries(
+      answerFields.map((field) => [
+        field,
+        {
+          submittedValue: submission[field],
+          averageValue: averages[field],
+          correctValue: correctAnswers[field],
+        },
+      ]),
+    );
+
+    return res.status(200).json({ data: results });
+  } catch (error) {
     return next(error);
   }
 });
