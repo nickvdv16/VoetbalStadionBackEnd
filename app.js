@@ -1,7 +1,28 @@
 const express = require("express");
+const cors = require("cors");
 const submissionsRouter = require("./routes/submissions");
 
 const app = express();
+
+function getAllowedOrigins() {
+  const configuredOrigins = process.env.CORS_ORIGINS
+    ?.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return configuredOrigins?.length
+    ? configuredOrigins
+    : ["http://localhost:5173"];
+}
+
+app.use(cors({
+  origin: (origin, callback) => {
+    callback(null, !origin || getAllowedOrigins().includes(origin));
+  },
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type"],
+  credentials: false,
+}));
 
 function sanitizeMongoDiagnosticValue(value) {
   if (typeof value === "number" && Number.isFinite(value)) {
