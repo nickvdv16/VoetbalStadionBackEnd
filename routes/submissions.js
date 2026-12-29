@@ -2,14 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Submission = require("../models/Submission");
 const correctAnswers = require("../config/correctAnswers");
-
-const answerFields = [
-  "carTripsAroundTheWorld",
-  "oneWayFlightsBrusselsToNewYork",
-  "hotShowers",
-  "trees",
-  "fullSmartphoneCharges",
-];
+const { answerFields, getCommunityAverages } = require("../services/communityAverages");
 
 const router = express.Router();
 
@@ -52,6 +45,7 @@ router.post("/", async (req, res, next) => {
 
   try {
     const submission = await Submission.create(req.body.answers);
+    await req.app.locals.publishLatestCommunityAverages?.();
     const answers = Object.fromEntries(
       answerFields.map((field) => [field, submission[field]]),
     );
@@ -94,20 +88,7 @@ router.get("/:id/results", async (req, res, next) => {
       });
     }
 
-    const [averages] = await Submission.aggregate([
-      {
-        $group: {
-          _id: null,
-          ...Object.fromEntries(
-            answerFields.map((field) => [field, { $avg: `$${field}` }]),
-          ),
-        },
-      },
-    ]);
-
-    if (!averages) {
-      throw new Error("Submission averages were not returned.");
-    }
+    const averages = await getCommunityAverages();
 
     const results = Object.fromEntries(
       answerFields.map((field) => [
