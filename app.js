@@ -1,19 +1,9 @@
 const express = require("express");
 const cors = require("cors");
+const getAllowedOrigins = require("./config/allowedOrigins");
 const submissionsRouter = require("./routes/submissions");
 
 const app = express();
-
-function getAllowedOrigins() {
-  const configuredOrigins = process.env.CORS_ORIGINS
-    ?.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  return configuredOrigins?.length
-    ? configuredOrigins
-    : ["http://localhost:5173"];
-}
 
 app.use(cors({
   origin: (origin, callback) => {
