@@ -1,5 +1,20 @@
 # The Other Score Backend
 
+## CORS configuration
+
+The API allows browser requests from `http://localhost:5173` by default. To
+allow other frontend origins, set `CORS_ORIGINS` to a comma-separated list of
+origins, including their scheme and port when applicable:
+
+```env
+CORS_ORIGINS=http://localhost:5173,https://frontend.example.com
+```
+
+Only these origins can read API responses from a browser. The API allows GET,
+POST, and OPTIONS requests with the `Content-Type` header. Requests without an
+Origin header continue to work; credentials and wildcard origins are not
+enabled.
+
 ## Submit quiz answers
 
 `POST /api/submissions` stores the five answers for one completed quiz.
